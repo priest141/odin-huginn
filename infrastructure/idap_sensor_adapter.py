@@ -3,16 +3,32 @@ from loguru import logger
 from datetime import datetime
 from typing import List, Dict, Any
 from domain.interfaces import SensorPort
+from infrastructure.config import settings
 
 class IDAPSensorAdapter(SensorPort):
     def __init__(self):
-        self.api_url = "https://idapapi.mdr.gov.br/api/mapas/listar"
+        self.api_url = settings.idap_api_url
         
         # Rotacionar User-Agent é sempre bom, mesmo em APIs abertas
         self.headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            "Accept": "application/json"
+            "Accept": "application/json",
+            "Accept-Encoding": "gzip, deflate, br, zstd",
+            "Accept-Language": "en-US,en;q=0.9,pt-BR;q=0.8,pt;q=0.7",
+            "Connection": "keep-alive",
+            "Content-Length": "25",
+            "Content-Type": "application/json;charset=UTF-8",
+            "Host": "idapapi.mdr.gov.br",
+            "Origin": "https://idap.mdr.gov.br",
+            "Referer": "https://idap.mdr.gov.br/",
+            "Sec-Fetch-Dest": "empty",
+            "Sec-Fetch-Mode": "cors",
+            "Sec-Fetch-Site": "same-site",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36",
+            "sec-ch-ua": """Not(A:Brand";v="8", "Chromium";v="144", "Google Chrome";v="144""",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "Windows"
         }
+        self.payload = {"obterMunicipios": "false"}
         
         # Filtros de Inteligência: Estado alvo e Municípios Críticos
         self.target_uf = "SP"
@@ -22,7 +38,7 @@ class IDAPSensorAdapter(SensorPort):
         logger.info("📡 Iniciando interceptação no IDAP (Defesa Civil Nacional)...")
         
         try:
-            response = requests.get(self.api_url, headers=self.headers, timeout=10)
+            response = requests.post(self.api_url, headers=self.headers, timeout=10, json=self.payload)
             response.raise_for_status()
             data = response.json()
             
